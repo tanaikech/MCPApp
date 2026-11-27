@@ -53,6 +53,24 @@ curl -L "<YOUR_MCP_SERVER_URL>" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call
 
 ---
 
+## Dynamic Model & Thinking Routing (Gemini Decisions API)
+
+`MCPApp` supports automatic model and `thinkingLevel` selection powered by the **Gemini Decisions API (`gemini-decision-1`, 0 output tokens)** across the 6-model pool (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-argon`, `gemini-4-carbon`).
+
+- **`modelRouting: "efficient"` (Default)**: Routes simple/standard tasks to low-cost fast models (`gemini-3.5-flash-lite` / `gemini-3.8-flash` / `gemini-4-hydrogen`) and automatically escalates to frontier models (`gemini-4-argon` / `gemini-4-carbon`) when complex reasoning or explicit maximum-capability directives are detected in the prompt.
+- **`modelRouting: "quality"`**: Prioritizes maximum accuracy and deeper thinking over cost, with GAS 6-minute execution timeout guardrails.
+- **`modelRouting: "fixed"`**: Bypasses the Decisions API completely and uses only the configured `model` and `generationConfig`.
+- **Automatic Free-Tier Fallback (`billingTier: "auto"`)**: If a Paid-only model (`neon`/`argon`/`carbon`) returns HTTP 403/429, automatically falls back to `models/gemini-4-hydrogen`.
+- **Per-Generation Logging & JSON Comparison**: Logs `[ModelRouting] role=... | mode=... | model=... | thinking=... | reason=...` on every generation call. Use `getModelRoutingConfig()` / `previewModelRouting(prompt)` to inspect/compare modes as JSON, and `GeminiDecisionsRouter.configureDefaults(...)` / `registerModels(...)` to customize for future Gemini models.
+
+```javascript
+const mcpApp = new MCPApp({
+  model: "models/gemini-4-hydrogen",
+  modelRouting: "efficient", // "efficient" (default) | "quality" | "fixed"
+});
+```
+
+---
 <a name="licence"></a>
 
 # Licence
@@ -137,5 +155,9 @@ curl -L "<YOUR_MCP_SERVER_URL>" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call
 - v2.4.0 (June 24, 2026)
   1. Upgraded default model to `models/gemini-3.1-flash-lite`.
   2. Integrated `GasHookManager` compatibility to support BeforeTool and AfterTool hooks on the MCP server side.
+
+- v2.5.0 (November 27, 2026)
+  1. Upgraded default model to `models/gemini-4-hydrogen` with Streamable HTTP / SSE MCP transport, `Mcp-Session-Id`, `MCP-Protocol-Version`, pagination (`nextCursor`), and Google Workspace MCP GA compatibility.
+  2. Integrated `modelRouting` (`"efficient"` default / `"quality"` / `"fixed"`) across MCP Orchestrator, Step Executor, and Summarizer calls with per-generation `[ModelRouting]` logging and token telemetry.
 
 [TOP](#top)
